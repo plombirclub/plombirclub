@@ -1,6 +1,6 @@
 # PROGRESS — промо-портал «Чистая Линия»
 
-**Обновлено:** 2026-06-24 (синхронизация post-deploy: auth/imports → GitHub → deploy; rule git+deploy)  
+**Обновлено:** 2026-12-10 (локальный запуск для скриншотов + фикс SQLAlchemy `<2.1` для Alembic)  
 **Текущий этап:** 11 ✅  
 **Следующий шаг:** Э12.1 — Автотесты критичных сценариев  
 **Правило:** 1 подэтап = 1 новый чат Agent (см. PLAN). Деплой только через GitHub — `.cursor/rules/plombirclub-git-i-deploy.mdc`
@@ -204,6 +204,14 @@
 ---
 
 ## Журнал (передача между чатами)
+
+### Запись: 2026-12-10 (локальный запуск на ПК + фикс SQLAlchemy/psycopg2)
+- **Чат:** локальный запуск сайта для скриншотов
+- **Причина:** в локальном `.env` стояли боевые настройки (`APP_ENV=production`, `APP_URL=https://plombirclub.ru`, `COOKIE_SECURE=true`), а при пересборке `backend`/`worker`/`scheduler` установилась SQLAlchemy `2.1.10`, которая по умолчанию требует драйвер `psycopg` вместо установленного `psycopg2` (Alembic падал с `ModuleNotFoundError: No module named 'psycopg'`).
+- **Сделано:** в локальном `.env` переключены 4 параметра (`APP_ENV=development`, `APP_DEBUG=true`, `APP_URL=http://localhost:8080`, `COOKIE_SECURE=false`); в `backend/requirements.txt` зафиксирована версия `sqlalchemy[asyncio]>=2.0.36,<2.1`; в `backend/alembic/env.py` добавлено явное приведение `postgresql://` → `postgresql+psycopg2://`; пересобраны и подняты все 7 контейнеров Docker Compose.
+- **Проверка:** `docker compose ps` — все 7 сервисов (`backend`, `frontend`, `nginx`, `postgres`, `redis`, `worker`, `scheduler`) в статусе `Up`; `http://localhost:8080/api/health` — `{"status":"ok","service":"plombirclub-api"}`; `http://localhost:8080/pages/login.html` — HTTP 200.
+- **Git:** commit + push в `origin/main` (`backend/requirements.txt`, `backend/alembic/env.py`, `PROGRESS.md`; `.env` в `.gitignore`)
+- **Следующий шаг:** Э12.1 — Автотесты критичных сценариев (при новом деплое на сервер правки подтянутся автоматически)
 
 ### Запись: 2026-06-24 (синхронизация GitHub — commit `3cf0c87`)
 - **Чат:** post-deploy sync + rule git/deploy
